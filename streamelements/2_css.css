@@ -122,10 +122,10 @@ html.obs .w{width:min(94cqw,calc(92cqh * .97))}
 .stage.off *,.stage.off *::before{animation-play-state:paused!important}
 .br,.rb,.bb2{transform-box:fill-box;transform-origin:50% 100%;animation:brs 4s ease-in-out infinite}
 .rb,.bb2{transform-origin:50% 0}
-@keyframes brs{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes brs{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(1.8deg)}}
 .w.hit .br{animation:brh .8s ease-out}
 .w.hit .rb,.w.hit .bb2{animation:rbh .9s ease-out}
-@keyframes brh{25%{transform:rotate(4deg)}60%{transform:rotate(-2.5deg)}}
+@keyframes brh{25%{transform:rotate(4.8deg)}60%{transform:rotate(-3deg)}}
 @keyframes rbh{20%{transform:rotate(-7deg)}45%{transform:rotate(5deg)}70%{transform:rotate(-2deg)}}
 .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flk .18s ease-in-out infinite alternate}
 @keyframes flk{from{transform:scale(1,1) skewX(-2deg)}to{transform:scale(.92,1.08) skewX(2deg)}}
@@ -148,11 +148,11 @@ html.obs .w{width:min(94cqw,calc(92cqh * .97))}
 .win{animation:win 2.8s steps(1) infinite}
 @keyframes win{0%,70%{fill:#ff5fb0}75%{fill:#ffd6ec}80%{fill:#ff5fb0}90%{fill:#c80f5e}}
 .ch{transform-box:fill-box;transform-origin:50% 0;animation:chs 3.4s ease-in-out infinite;animation-delay:calc(var(--i) * -.41s)}
-@keyframes chs{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes chs{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .w.hit .ch{animation:chj 1s ease-out;animation-delay:calc(var(--i) * .03s)}
 @keyframes chj{20%{transform:rotate(9deg)}45%{transform:rotate(-6deg)}70%{transform:rotate(3deg)}}
 .sw{transform-box:fill-box;transform-origin:50% 0;animation:sws 3.8s ease-in-out infinite;animation-delay:calc(var(--i) * -.6s)}
-@keyframes sws{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg) translateY(1px)}}
+@keyframes sws{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(1.8deg) translateY(1.5px)}}
 .w.hit .sw{animation:swj .9s ease-out}
 @keyframes swj{25%{transform:rotate(3deg) translateY(2px)}60%{transform:rotate(-2deg)}}
 /* ===================== BOTON DE REINICIO ===================== */
