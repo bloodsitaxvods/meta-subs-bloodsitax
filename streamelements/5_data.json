@@ -1,0 +1,22 @@
+{
+  "goalTitle": "META DE SUBS",
+  "goal": 100,
+  "goalType": "subscriber",
+  "timeframe": "session",
+  "resubs": true,
+  "showReset": true,
+  "resetHold": 2,
+  "resetPosX": 610,
+  "resetPosY": 120,
+  "resetScale": 1,
+  "chatReset": "broadcaster",
+  "chatResetCommand": "!resetmeta",
+  "cristal": "rosa",
+  "efecto": "ciclo",
+  "zoom": 1,
+  "imagen": "",
+  "nieve": true,
+  "toast": true,
+  "hitos": true,
+  "sonido": false
+}

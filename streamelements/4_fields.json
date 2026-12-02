@@ -1,0 +1,190 @@
+{
+  "goalTitle": {
+    "type": "text",
+    "label": "Goal Title",
+    "value": "META DE SUBS",
+    "group": "Goal Settings"
+  },
+  "goal": {
+    "type": "number",
+    "label": "Goal Amount",
+    "value": 100,
+    "step": 1,
+    "group": "Goal Settings"
+  },
+  "goalType": {
+    "type": "dropdown",
+    "label": "Goal Type",
+    "value": "subscriber",
+    "options": {
+      "follower": "Followers",
+      "subscriber": "Subscribers",
+      "tip": "Tips/Donations",
+      "cheer": "Bits"
+    },
+    "group": "Goal Settings"
+  },
+  "timeframe": {
+    "type": "dropdown",
+    "label": "Time Period",
+    "value": "session",
+    "options": {
+      "total": "All Time",
+      "month": "This Month",
+      "week": "This Week",
+      "session": "This Stream",
+      "manual": "Manual"
+    },
+    "group": "Goal Settings"
+  },
+  "resubs": {
+    "label": "Count Resubs",
+    "type": "checkbox",
+    "value": true,
+    "group": "Goal Settings"
+  },
+  "resetGoal": {
+    "type": "button",
+    "label": "Reset Goal To 0",
+    "value": "reset",
+    "group": "Reset"
+  },
+  "showReset": {
+    "type": "checkbox",
+    "label": "Show Reset Button (crop it in OBS)",
+    "value": true,
+    "group": "Reset"
+  },
+  "resetHold": {
+    "type": "slider",
+    "label": "Hold Time To Reset (seconds)",
+    "value": 2,
+    "min": 1,
+    "max": 5,
+    "step": 0.5,
+    "group": "Reset"
+  },
+  "resetPosX": {
+    "type": "slider",
+    "label": "Reset Button Horizontal Position",
+    "value": 610,
+    "min": 0,
+    "max": 1920,
+    "step": 5,
+    "group": "Reset"
+  },
+  "resetPosY": {
+    "type": "slider",
+    "label": "Reset Button Vertical Position",
+    "value": 120,
+    "min": 0,
+    "max": 1080,
+    "step": 5,
+    "group": "Reset"
+  },
+  "resetScale": {
+    "type": "slider",
+    "label": "Reset Button Size",
+    "value": 1,
+    "min": 0.5,
+    "max": 2,
+    "step": 0.1,
+    "group": "Reset"
+  },
+  "chatReset": {
+    "type": "dropdown",
+    "label": "Chat Reset Command",
+    "value": "broadcaster",
+    "options": {
+      "off": "Off",
+      "broadcaster": "Broadcaster only",
+      "mods": "Broadcaster and mods"
+    },
+    "group": "Reset"
+  },
+  "chatResetCommand": {
+    "type": "text",
+    "label": "Chat Command",
+    "value": "!resetmeta",
+    "group": "Reset"
+  },
+  "cristal": {
+    "type": "dropdown",
+    "label": "Color del cristal",
+    "value": "rosa",
+    "options": {
+      "rosa": "Rosa",
+      "aurora": "Aurora",
+      "rojo": "Rojo"
+    },
+    "group": "Bola"
+  },
+  "efecto": {
+    "type": "dropdown",
+    "label": "Efecto con cada sub",
+    "value": "ciclo",
+    "options": {
+      "ciclo": "Uno distinto en cada sub",
+      "azar": "Al azar",
+      "1": "Ventisca rosa",
+      "2": "Copo gigante",
+      "3": "Remolino",
+      "4": "Lluvia de cristales",
+      "5": "Onda helada",
+      "6": "Estrellas fugaces",
+      "7": "Corazones de nieve"
+    },
+    "group": "Bola"
+  },
+  "zoom": {
+    "type": "slider",
+    "label": "Tamaño de la figura",
+    "value": 1,
+    "min": 0.6,
+    "max": 1.6,
+    "step": 0.05,
+    "group": "Bola"
+  },
+  "imagen": {
+    "type": "image-input",
+    "label": "Figura (PNG sin fondo; vacío = la muñeca)",
+    "value": "",
+    "group": "Bola"
+  },
+  "nieve": {
+    "type": "checkbox",
+    "label": "Nieve cayendo alrededor",
+    "value": true,
+    "group": "Bola"
+  },
+  "toast": {
+    "type": "checkbox",
+    "label": "Aviso con el nombre de quien se suscribe",
+    "value": true,
+    "group": "Bola"
+  },
+  "hitos": {
+    "type": "checkbox",
+    "label": "Avisos de 25, 50 y 75 %",
+    "value": true,
+    "group": "Bola"
+  },
+  "sonido": {
+    "type": "checkbox",
+    "label": "Cascabeles (en OBS: Controlar audio vía OBS)",
+    "value": false,
+    "group": "Bola"
+  },
+  "testSub": {
+    "type": "button",
+    "label": "Probar sub (no cuenta)",
+    "value": "test",
+    "group": "Bola"
+  },
+  "testGoal": {
+    "type": "button",
+    "label": "Probar meta completa (no cuenta)",
+    "value": "test",
+    "group": "Bola"
+  }
+}
