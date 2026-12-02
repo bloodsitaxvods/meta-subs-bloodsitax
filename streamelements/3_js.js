@@ -41,7 +41,7 @@ const stars=(n,w,h,x0=0,y0=0)=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="
 const fur=(cx,cy,rx,ry)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#furR)" filter="url(#fur)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.92}" ry="${ry*.86}" fill="url(#furR)" filter="url(#furFine)" opacity=".8"/>`;
 
 
-const DOLL="https://bloodsitaxvods.github.io/calabaza-subs/krampus.webp";
+const DOLL="https://bloodsitaxvods.github.io/meta-subs-bloodsitax/krampus.webp";
 /* ---------- piezas ---------- */
 const numLine=(y,fill='#fff')=>`<text class="np fre outl" x="0" y="${y}" text-anchor="middle" font-size="13" fill="${fill}" stroke-width="4"><tspan class="pir n" font-size="25">0</tspan> / <tspan class="g"></tspan> subs</text>`;
 const chainLine=(x0,y0,x1,y1,s=1)=>{const L=Math.hypot(x1-x0,y1-y0),a=Math.atan2(y1-y0,x1-x0)*57.2958-90;return`<g transform="translate(${f1(x0)} ${f1(y0)}) rotate(${f1(a)})">${vchain(0,0,L,s)}</g>`;};
