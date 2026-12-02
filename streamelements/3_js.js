@@ -9,7 +9,7 @@
 ================================================================ */
 const GLOBE = (function () {
   const q = new URLSearchParams("");
-  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true };
+  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20 };
   const $ = (id) => document.getElementById(id);
   const R = document.documentElement;
   const escG = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -356,9 +356,8 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     setTimeout(() => { toastBusy = false; nextToast(); }, toastQ.length ? 1500 : 2700);
   }
 
-  function hit(n, who, msg) {
-    if (!stage) return;
-    n = Math.max(1, Math.round(n) || 1);
+  // Una animación: +n, aviso con nombre (si hay), sacudida, chispas y el efecto de copos
+  function playOne(n, who, msg) {
     const w = stage.querySelector(".w");
     w.classList.remove("hit"); void w.offsetWidth; w.classList.add("hit");
     setTimeout(() => w.classList.remove("hit"), 1000);
@@ -377,6 +376,40 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     const fi = pickFx();
     ENG.size(); FXD[fi].run(ENG);
     jingle(Math.min(5, 2 + n));
+  }
+
+  // Fila de animaciones: el número ya subió completo; cada sub sale con su animación,
+  // una detrás de otra, y la siguiente espera a que termine la anterior.
+  const fxQ = [];
+  let fxBusy = false;
+  function hit(n, who, msg, before, g) {
+    if (!stage) return;
+    n = Math.max(1, Math.round(n) || 1);
+    const steps = Math.max(1, Math.min(n, S.maxAnim));
+    for (let i = 0; i < steps; i++) {
+      const add = i === steps - 1 ? n - (steps - 1) : 1;      // si hay tope, la última lleva el resto
+      fxQ.push({ add, who: i === 0 ? who : "", msg: i === 0 ? (msg || (n > 1 ? `regaló ${n} subs` : "se suscribió")) : "",
+        b: before == null ? null : before + i, g });
+    }
+    pump();
+  }
+  function pump() {
+    if (fxBusy || !fxQ.length || !stage) return;
+    fxBusy = true;
+    const it = fxQ.shift();
+    playOne(it.add, it.who, it.msg);
+    let goalNow = false;
+    if (it.b != null && it.g > 0) { goalNow = it.b < it.g && it.b + it.add >= it.g; progress(it.b, it.b + it.add, it.g); }
+    const t0 = performance.now();
+    const minMs = fxQ.length > 15 ? 600 : 1100;                  // con mucha fila se acelera un poco
+    const maxMs = goalNow ? 4500 : (fxQ.length > 15 ? 1500 : 3000);
+    const wait = () => {
+      const t = performance.now() - t0;
+      const idle = !ENG.P.length && !ENG.E.length;
+      if (t >= maxMs || (t >= minMs && idle)) { fxBusy = false; pump(); }
+      else setTimeout(wait, 100);
+    };
+    setTimeout(wait, 100);
   }
   function milestone(m) { if (stage) kill(addEl(`<span class="ms">¡${m}%!</span>`), 1800); }
   function goalFx() {
@@ -416,6 +449,7 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     S.sound = !!o.sonido;
     S.toast = o.toast !== false;
     S.hitos = o.hitos !== false;
+    const ma = Math.round(Number(o.maxAnim)); S.maxAnim = isFinite(ma) && ma >= 1 ? Math.min(100, ma) : 20;
     if (stage) stage.classList.toggle("nosnow", o.nieve === false);
     const z = Number(o.zoom); setZoom(isFinite(z) && z > 0 ? z : 1);
     if ((o.imagen || "") !== imgSrc) setImg(o.imagen || "");
@@ -597,8 +631,7 @@ function updateProgress() {
 
 // Animación de la bola con cada sub (quién y qué hizo, para el aviso con nombre)
 function bounce(amount, who, msg, before) {
-  GLOBE.hit(amount, who, msg);
-  GLOBE.progress(before, currentAmount, goalAmount);
+  GLOBE.hit(amount, who, msg, before, goalAmount);   // una animación por sub, en fila
 }
 
 // amount: cuantas subs suma
@@ -732,7 +765,8 @@ window.addEventListener('onWidgetLoad', function(obj) {
     nieve: settings.nieve !== false,
     toast: settings.toast !== false,
     hitos: settings.hitos !== false,
-    sonido: settings.sonido === true
+    sonido: settings.sonido === true,
+    maxAnim: Number(settings.maxAnim) || 20
   });
 
   goalAmount = Number(settings.goal) || 0;
@@ -842,6 +876,7 @@ function handleEvent(obj) {
     if (event.field === 'resetGoal') resetGoal();
     else if (event.field === 'testSub') GLOBE.hit(1, 'Prueba', 'probó el efecto');      // solo animación
     else if (event.field === 'testGoal') GLOBE.testGoal();                              // solo animación
+    else if (event.field === 'testGift5') GLOBE.hit(5, 'Prueba', 'regaló 5 subs');       // solo animación
     return;
   }
 

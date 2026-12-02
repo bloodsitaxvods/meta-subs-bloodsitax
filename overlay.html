@@ -252,7 +252,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   /* ================================================================
      CONTENEDOR: bola de nieve con osario nevado
   ================================================================ */
-  const DEFAULT_STYLE = { cristal: "rosa", efecto: "ciclo", zoom: 1, imagen: "", nieve: true, toast: true, hitos: true, sonido: false, posX: 60, posY: 0, escala: 0.6 };
+  const DEFAULT_STYLE = { cristal: "rosa", efecto: "ciclo", zoom: 1, imagen: "", nieve: true, toast: true, hitos: true, sonido: false, posX: 60, posY: 0, escala: 0.6, maxAnim: 20 };
   let S = { ...DEFAULT_STYLE };
 
 /* ================================================================
@@ -264,7 +264,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   ================================================================ */
   const GLOBE = (function () {
     const q = new URLSearchParams("");
-    const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true };
+    const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20 };
     const $ = (id) => document.getElementById(id);
     const R = document.documentElement;
     const escG = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -611,9 +611,8 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       setTimeout(() => { toastBusy = false; nextToast(); }, toastQ.length ? 1500 : 2700);
     }
   
-    function hit(n, who, msg) {
-      if (!stage) return;
-      n = Math.max(1, Math.round(n) || 1);
+    // Una animación: +n, aviso con nombre (si hay), sacudida, chispas y el efecto de copos
+    function playOne(n, who, msg) {
       const w = stage.querySelector(".w");
       w.classList.remove("hit"); void w.offsetWidth; w.classList.add("hit");
       setTimeout(() => w.classList.remove("hit"), 1000);
@@ -632,6 +631,40 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       const fi = pickFx();
       ENG.size(); FXD[fi].run(ENG);
       jingle(Math.min(5, 2 + n));
+    }
+  
+    // Fila de animaciones: el número ya subió completo; cada sub sale con su animación,
+    // una detrás de otra, y la siguiente espera a que termine la anterior.
+    const fxQ = [];
+    let fxBusy = false;
+    function hit(n, who, msg, before, g) {
+      if (!stage) return;
+      n = Math.max(1, Math.round(n) || 1);
+      const steps = Math.max(1, Math.min(n, S.maxAnim));
+      for (let i = 0; i < steps; i++) {
+        const add = i === steps - 1 ? n - (steps - 1) : 1;      // si hay tope, la última lleva el resto
+        fxQ.push({ add, who: i === 0 ? who : "", msg: i === 0 ? (msg || (n > 1 ? `regaló ${n} subs` : "se suscribió")) : "",
+          b: before == null ? null : before + i, g });
+      }
+      pump();
+    }
+    function pump() {
+      if (fxBusy || !fxQ.length || !stage) return;
+      fxBusy = true;
+      const it = fxQ.shift();
+      playOne(it.add, it.who, it.msg);
+      let goalNow = false;
+      if (it.b != null && it.g > 0) { goalNow = it.b < it.g && it.b + it.add >= it.g; progress(it.b, it.b + it.add, it.g); }
+      const t0 = performance.now();
+      const minMs = fxQ.length > 15 ? 600 : 1100;                  // con mucha fila se acelera un poco
+      const maxMs = goalNow ? 4500 : (fxQ.length > 15 ? 1500 : 3000);
+      const wait = () => {
+        const t = performance.now() - t0;
+        const idle = !ENG.P.length && !ENG.E.length;
+        if (t >= maxMs || (t >= minMs && idle)) { fxBusy = false; pump(); }
+        else setTimeout(wait, 100);
+      };
+      setTimeout(wait, 100);
     }
     function milestone(m) { if (stage) kill(addEl(`<span class="ms">¡${m}%!</span>`), 1800); }
     function goalFx() {
@@ -671,6 +704,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       S.sound = !!o.sonido;
       S.toast = o.toast !== false;
       S.hitos = o.hitos !== false;
+      const ma = Math.round(Number(o.maxAnim)); S.maxAnim = isFinite(ma) && ma >= 1 ? Math.min(100, ma) : 20;
       if (stage) stage.classList.toggle("nosnow", o.nieve === false);
       const z = Number(o.zoom); setZoom(isFinite(z) && z > 0 ? z : 1);
       if ((o.imagen || "") !== imgSrc) setImg(o.imagen || "");
@@ -694,6 +728,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
     }
     v.cristal = ["rosa", "aurora", "rojo"].includes(v.cristal) ? v.cristal : "rosa";
     v.zoom = Math.max(0.4, Math.min(2, v.zoom));
+    v.maxAnim = Math.max(1, Math.min(100, Math.round(v.maxAnim)));
     v.escala = Math.max(0.2, Math.min(3, v.escala));
     v.posX = Math.max(-1000, Math.min(3000, v.posX));
     v.posY = Math.max(-1000, Math.min(3000, v.posY));
@@ -720,9 +755,8 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   // Efectos de cada sub: los dispara la entrada del historial (trae quién fue y cuántas)
   function fireFx(h) {
     const n = Math.max(1, Math.round(num(h.delta, 1)));
-    GLOBE.hit(n, h.who || "", h.msg || "");
     const after = h.after != null ? num(h.after) : count;
-    GLOBE.progress(after - n, after, goal);
+    GLOBE.hit(n, h.who || "", h.msg || "", after - n, goal);    // hitos y meta salen en la animación que los alcanza
   }
 
   // primer dibujo (con valores por defecto) antes de que llegue Firebase
@@ -778,6 +812,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       if (!v || !v.id || v.id === fxSeen) return;
       fxSeen = v.id;
       if (v.type === "bounce") GLOBE.hit(1, "Prueba", "probó el efecto");
+      else if (v.type === "gift5") GLOBE.hit(5, "Prueba", "regaló 5 subs");
       else if (v.type === "complete") GLOBE.testGoal();
     });
     // cada sub nueva en el historial dispara su animación (lo que ya estaba al abrir no se repite)

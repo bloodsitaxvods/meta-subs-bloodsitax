@@ -18,5 +18,6 @@
   "nieve": true,
   "toast": true,
   "hitos": true,
-  "sonido": false
+  "sonido": false,
+  "maxAnim": 20
 }
