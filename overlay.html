@@ -24,6 +24,9 @@
 .stage{position:relative;width:100%;height:100%;container-type:size;display:grid;place-items:center;overflow:hidden;font-family:Fredoka,system-ui,sans-serif;color:#f4f1f2;line-height:1.55}
 .stage .w{width:min(80cqw,calc(80cqh * .9))}
 .stage.nosnow .snow{display:none}
+.stage{overflow:visible}
+.stage .snow{overflow:hidden}
+.stage .fxc{inset:auto;left:-35%;top:-35%;width:170%;height:170%}
 .stage .w>svg{position:relative}
 .spkL{position:absolute;left:0;top:0;width:100%;aspect-ratio:320/330;pointer-events:none;z-index:0}
 .spkH{position:absolute;display:block;opacity:0;animation:spk 2.4s ease-in-out infinite;will-change:transform,opacity}
@@ -455,15 +458,15 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   class Eng{constructor(st){this.st=st;this.c=st.querySelector('.fxc');this.x=this.c.getContext('2d');this.P=[];this.E=[];}
    size(){const r=this.st.getBoundingClientRect(),d=Math.min(1.5,window.devicePixelRatio||1);const w=Math.round(r.width*d),h=Math.round(r.height*d);if(this.c.width!==w||this.c.height!==h){this.c.width=w;this.c.height=h;}this.W=r.width;this.H=r.height;this.d=d;const g=this.st.querySelector('.gc').getBoundingClientRect();this.cx=g.left-r.left+g.width/2;this.cy=g.top-r.top+g.height/2;this.r=g.width/2;}
    add(p){if(this.P.length>=MAXP)return;const q=Object.assign({x:0,y:0,vx:0,vy:0,ax:0,ay:0,drag:1,rot:rnd()*TAU,vr:(rnd()-.5)*.08,s:10,a:1,life:60,age:0,delay:0,spr:FL[0]},p);q.s*=SZ.get(q.spr)||1;this.P.push(q);kick();}
-   frame(dr=true){const x=this.x;if(dr){x.setTransform(this.d,0,0,this.d,0,0);x.clearRect(0,0,this.W,this.H);}
+   frame(dr=true){const x=this.x;if(dr){x.setTransform(this.d,0,0,this.d,this.ox*this.d,this.oy*this.d);x.clearRect(-this.ox,-this.oy,this.c.width/this.d,this.c.height/this.d);}
     this.E.forEach(e=>{e.age++;e.tick&&e.tick(this,e.age);dr&&e.draw&&e.draw(this,x,e.age);});this.E=this.E.filter(e=>e.age<e.life);
     const born=[];const old=this.P;this.P=born;
     this.cm='source-over';x.globalCompositeOperation='source-over';for(const p of old){if(p.delay>0){p.delay--;born.push(p);continue;}p.age++;
      if(p.upd)p.upd(p,this);else{p.vx+=p.ax;p.vy+=p.ay;p.vx*=p.drag;p.vy*=p.drag;p.x+=p.vx;p.y+=p.vy;}p.rot+=p.vr;
      const k=p.age/p.life,al=p.a*Math.min(1,p.age/6)*Math.min(1,(p.life-p.age)/18);
-     if(!dr){}else if(p.draw){x.setTransform(this.d,0,0,this.d,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';this.cm='source-over';p.draw(x,p,k,al);}else{const s=p.s*(p.sc?p.sc(k):1);if(s>.5&&al>.01){const c=Math.cos(p.rot)*this.d,n=Math.sin(p.rot)*this.d;x.setTransform(c,n,-n,c,p.x*this.d,p.y*this.d);x.globalAlpha=al;const cm=p.comp||'source-over';if(cm!==this.cm){x.globalCompositeOperation=cm;this.cm=cm;}const ar=p.spr.height/p.spr.width;x.drawImage(p.spr,-s/2,-s*ar/2,s,s*ar);}}
+     if(!dr){}else if(p.draw){x.setTransform(this.d,0,0,this.d,this.ox*this.d,this.oy*this.d);x.globalAlpha=1;x.globalCompositeOperation='source-over';this.cm='source-over';p.draw(x,p,k,al);}else{const s=p.s*(p.sc?p.sc(k):1);if(s>.5&&al>.01){const c=Math.cos(p.rot)*this.d,n=Math.sin(p.rot)*this.d;x.setTransform(c,n,-n,c,(p.x+this.ox)*this.d,(p.y+this.oy)*this.d);x.globalAlpha=al;const cm=p.comp||'source-over';if(cm!==this.cm){x.globalCompositeOperation=cm;this.cm=cm;}const ar=p.spr.height/p.spr.width;x.drawImage(p.spr,-s/2,-s*ar/2,s,s*ar);}}
      if(p.age>=p.life){p.end&&p.end(p,this);}else born.push(p);}
-    x.setTransform(this.d,0,0,this.d,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';this.dirty=1;}
+    x.setTransform(this.d,0,0,this.d,this.ox*this.d,this.oy*this.d);x.globalAlpha=1;x.globalCompositeOperation='source-over';this.dirty=1;}
   }
   const MAXP=380;
   
@@ -479,7 +482,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       if (!n) { requestAnimationFrame(loop); return; }
       const E = ENG;
       if (!E.P.length && !E.E.length) {
-        if (E.dirty) { E.x.clearRect(0, 0, E.c.width, E.c.height); E.dirty = 0; }
+        if (E.dirty) { E.x.setTransform(1, 0, 0, 1, 0, 0); E.x.clearRect(0, 0, E.c.width, E.c.height); E.dirty = 0; }
         running = false; return;
       }
       for (let i = 1; i < n; i++) E.frame(false);
@@ -553,6 +556,20 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       });
       w.insertBefore(layer, sv);
       ENG = new Eng(el);
+      // Tamaño del lienzo en coordenadas propias de la bola: así las partículas tienen el mismo
+      // tamaño que en el original aunque la bola esté escalada (OBS o vista previa del panel).
+      ENG.size = function () {
+        const c = this.c, cr = c.getBoundingClientRect();
+        const W = c.offsetWidth || 1, H = c.offsetHeight || 1, k = cr.width / W || 1;
+        const d = Math.min(1.5, window.devicePixelRatio || 1);
+        const w = Math.round(W * d), h = Math.round(H * d);
+        if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+        const sr = this.st.getBoundingClientRect(), g = this.st.querySelector(".gc").getBoundingClientRect();
+        this.d = d;
+        this.ox = (sr.left - cr.left) / k; this.oy = (sr.top - cr.top) / k;      // dónde empieza la bola dentro del lienzo
+        this.W = this.st.offsetWidth; this.H = this.st.offsetHeight;             // mismas medidas que el escenario original
+        this.cx = (g.left - sr.left + g.width / 2) / k; this.cy = (g.top - sr.top + g.height / 2) / k; this.r = g.width / 2 / k;
+      };
       setZoom(S.zoom);
     }
   
@@ -757,9 +774,8 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
     let fxSeen = null;
     onValue(rf("fx"), (snap) => {
       const v = snap.val();
-      if (!v || !v.id) return;
-      if (fxSeen === null) { fxSeen = v.id; return; }        // lo que ya estaba al abrir no se repite
-      if (v.id === fxSeen) return;
+      if (fxSeen === null) { fxSeen = (v && v.id) || ""; return; }   // lo que ya estaba al abrir no se repite
+      if (!v || !v.id || v.id === fxSeen) return;
       fxSeen = v.id;
       if (v.type === "bounce") GLOBE.hit(1, "Prueba", "probó el efecto");
       else if (v.type === "complete") GLOBE.testGoal();

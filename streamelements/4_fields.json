@@ -67,7 +67,7 @@
   "resetPosX": {
     "type": "slider",
     "label": "Reset Button Horizontal Position",
-    "value": 610,
+    "value": 820,
     "min": 0,
     "max": 1920,
     "step": 5,
@@ -76,7 +76,7 @@
   "resetPosY": {
     "type": "slider",
     "label": "Reset Button Vertical Position",
-    "value": 120,
+    "value": 344,
     "min": 0,
     "max": 1080,
     "step": 5,
