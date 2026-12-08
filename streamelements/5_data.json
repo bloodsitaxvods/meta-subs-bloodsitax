@@ -19,5 +19,6 @@
   "toast": true,
   "hitos": true,
   "sonido": false,
-  "maxAnim": 20
+  "maxAnim": 20,
+  "reps": 2
 }

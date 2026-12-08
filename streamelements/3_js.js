@@ -9,7 +9,7 @@
 ================================================================ */
 const GLOBE = (function () {
   const q = new URLSearchParams("");
-  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20 };
+  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20, reps: 2 };
   const $ = (id) => document.getElementById(id);
   const R = document.documentElement;
   const escG = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -398,6 +398,7 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     const fi = pickFx();
     ENG.size(); FXD[fi].run(ENG);
     jingle(Math.min(5, 2 + n));
+    return fi;
   }
 
   // Fila de animaciones: el número ya subió completo; cada sub sale con su animación,
@@ -419,20 +420,29 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     if (fxBusy || !fxQ.length || !stage) return;
     fxBusy = true;
     const it = fxQ.shift();
-    playOne(it.add, it.who, it.msg);
+    const fi = playOne(it.add, it.who, it.msg);
     let goalNow = false;
     if (it.b != null && it.g > 0) { goalNow = it.b < it.g && it.b + it.add >= it.g; progress(it.b, it.b + it.add, it.g); }
-    const t0 = performance.now();
-    const minMs = fxQ.length > 15 ? 600 : 1100;                  // con mucha fila se acelera un poco
-    const maxMs = goalNow ? 4500 : (fxQ.length > 15 ? 1500 : 3000);
-    const wait = () => {
-      const t = performance.now() - t0;
-      const idle = !ENG.P.length && !ENG.E.length;
-      if (t >= maxMs || (t >= minMs && idle)) { fxBusy = false; pump(); }
-      else setTimeout(wait, 100);
+    let left = S.reps - 1;                                       // veces que el mismo efecto se repite
+    const fast = () => fxQ.length > 15;                          // con mucha fila se acelera un poco
+    const waitIdle = (minMs, maxMs, then) => {
+      const t0 = performance.now();
+      const tick = () => {
+        const t = performance.now() - t0, idle = !ENG.P.length && !ENG.E.length;
+        if (t >= maxMs || (t >= minMs && idle)) then(); else setTimeout(tick, 100);
+      };
+      setTimeout(tick, 100);
     };
-    setTimeout(wait, 100);
+    const step = () => {
+      if (left > 0 && stage) {
+        left--;
+        ENG.size(); FXD[fi].run(ENG);                            // el mismo efecto, otra vez
+        waitIdle(fast() ? 400 : 700, fast() ? 1500 : 3000, step);
+      } else { fxBusy = false; pump(); }
+    };
+    waitIdle(fast() ? 600 : 1100, goalNow ? 4500 : (fast() ? 1500 : 3000), step);
   }
+
   function milestone(m) { if (stage) kill(addEl(`<span class="ms">¡${m}%!</span>`), 1800); }
   function goalFx() {
     if (!stage) return;
@@ -472,6 +482,7 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     S.toast = o.toast !== false;
     S.hitos = o.hitos !== false;
     const ma = Math.round(Number(o.maxAnim)); S.maxAnim = isFinite(ma) && ma >= 1 ? Math.min(100, ma) : 20;
+    const rp = Math.round(Number(o.reps)); S.reps = isFinite(rp) && rp >= 1 ? Math.min(4, rp) : 2;
     if (stage) stage.classList.toggle("nosnow", o.nieve === false);
     const z = Number(o.zoom); setZoom(isFinite(z) && z > 0 ? z : 1);
     if ((o.imagen || "") !== imgSrc) setImg(o.imagen || "");
@@ -788,7 +799,8 @@ window.addEventListener('onWidgetLoad', function(obj) {
     toast: settings.toast !== false,
     hitos: settings.hitos !== false,
     sonido: settings.sonido === true,
-    maxAnim: Number(settings.maxAnim) || 20
+    maxAnim: Number(settings.maxAnim) || 20,
+    reps: Number(settings.reps) || 2
   });
 
   goalAmount = Number(settings.goal) || 0;
