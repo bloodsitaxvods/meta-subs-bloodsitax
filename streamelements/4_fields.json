@@ -187,7 +187,7 @@
   "reps": {
     "type": "slider",
     "label": "Veces que se repite el efecto en cada sub",
-    "value": 2,
+    "value": 3,
     "min": 1,
     "max": 4,
     "step": 1,

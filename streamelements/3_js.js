@@ -9,7 +9,7 @@
 ================================================================ */
 const GLOBE = (function () {
   const q = new URLSearchParams("");
-  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20, reps: 2 };
+  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20, reps: 3 };
   const $ = (id) => document.getElementById(id);
   const R = document.documentElement;
   const escG = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -484,7 +484,7 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     S.toast = o.toast !== false;
     S.hitos = o.hitos !== false;
     const ma = Math.round(Number(o.maxAnim)); S.maxAnim = isFinite(ma) && ma >= 1 ? Math.min(100, ma) : 20;
-    const rp = Math.round(Number(o.reps)); S.reps = isFinite(rp) && rp >= 1 ? Math.min(4, rp) : 2;
+    const rp = Math.round(Number(o.reps)); S.reps = isFinite(rp) && rp >= 1 ? Math.min(4, rp) : 3;
     if (stage) stage.classList.toggle("nosnow", o.nieve === false);
     const z = Number(o.zoom); setZoom(isFinite(z) && z > 0 ? z : 1);
     if ((o.imagen || "") !== imgSrc) setImg(o.imagen || "");
@@ -802,7 +802,7 @@ window.addEventListener('onWidgetLoad', function(obj) {
     hitos: settings.hitos !== false,
     sonido: settings.sonido === true,
     maxAnim: Number(settings.maxAnim) || 20,
-    reps: Number(settings.reps) || 2
+    reps: Number(settings.reps) || 3
   });
 
   goalAmount = Number(settings.goal) || 0;
