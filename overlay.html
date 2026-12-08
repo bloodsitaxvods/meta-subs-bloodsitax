@@ -441,7 +441,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
      <path class="aur b" d="M-120 -16C-70 -56-20 -6 30 -36S100 -66 140 -26L140 4C90 -36 40 14 0 -6S-80 -26-120 14Z" fill="url(#aur${i})" filter="url(#blur6)" opacity=".6"/>
      <g>${gs(14,.72,1.56,.45)}</g>
      <g class="fig"><use class="kr" style="display:none" href="#kr" x="-38" y="-68" width="76" height="114"/><g class="ug"><image class="uimg" x="-80" y="-94" width="160" height="164" preserveAspectRatio="xMidYMax meet" href="${DOLL}"/></g></g>
-     <g transform="translate(0 8)"><g class="mound"><path d="M-100 44Q-50 30 0 38Q50 30 100 44V130H-100Z" fill="url(#snow${i})"/>${Array.from({length:10},()=>`<circle class="tw" cx="${f1(-80+rnd()*160)}" cy="${f1(44+rnd()*14)}" r="1.2" fill="#fff" style="animation-delay:${f1(rnd()*2.8)}s"/>`).join('')}</g></g>
+     <g transform="translate(0 8)"><g class="mound"><path d="M-100 44Q-50 30 0 38Q50 30 100 44V240H-100Z" fill="url(#snow${i})"/>${Array.from({length:10},()=>`<circle class="tw" cx="${f1(-80+rnd()*160)}" cy="${f1(44+rnd()*14)}" r="1.2" fill="#fff" style="animation-delay:${f1(rnd()*2.8)}s"/>`).join('')}</g></g>
      <g>${gs(20,1.2,3.1,.9)}</g>
      <g class="gsb"></g>
      <rect class="sheen" x="-30" y="-130" width="26" height="240" fill="#fff" opacity=".16" transform="rotate(24 0 -14)"/>
@@ -612,7 +612,9 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       stage.querySelectorAll(".n").forEach((e) => roll(e, c));
       stage.querySelectorAll(".g").forEach((e) => { e.textContent = g; });
       const m = stage.querySelector(".mound");
-      if (m) m.style.transform = `translateY(${f1(22 - p * 54)}px)`;
+      // Nieve que llena la bola de abajo hacia arriba: en 0 % es el suelo; en 100 % llega al 60 % de la
+      // altura de la bola (fondo y=78, alto 184 → tope en y=-32.4; la cima del montón está en y=38)
+      if (m) m.style.transform = `translateY(${f1(22 - p * 92.4)}px)`;
       stage.querySelector(".w").classList.toggle("done", g > 0 && c >= g);
     }
   
