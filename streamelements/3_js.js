@@ -41,7 +41,7 @@ const stars=(n,w,h,x0=0,y0=0)=>{let o='';for(let i=0;i<n;i++)o+=`<circle class="
 const fur=(cx,cy,rx,ry)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#furR)" filter="url(#fur)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.92}" ry="${ry*.86}" fill="url(#furR)" filter="url(#furFine)" opacity=".8"/>`;
 
 
-const DOLL="https://bloodsitaxvods.github.io/meta-subs-bloodsitax/krampus.webp";
+const DOLL="https://bloodsitaxvods.github.io/meta-subs-bloodsitax/figura.webp";
 /* ---------- piezas ---------- */
 const numLine=(y,fill='#fff')=>`<text class="np fre outl" x="0" y="${y}" text-anchor="middle" font-size="13" fill="${fill}" stroke-width="4"><tspan class="pir n" font-size="25">0</tspan> / <tspan class="g"></tspan> subs</text>`;
 const chainLine=(x0,y0,x1,y1,s=1)=>{const L=Math.hypot(x1-x0,y1-y0),a=Math.atan2(y1-y0,x1-x0)*57.2958-90;return`<g transform="translate(${f1(x0)} ${f1(y0)}) rotate(${f1(a)})">${vchain(0,0,L,s)}</g>`;};
@@ -185,7 +185,7 @@ function globeSVG(v,i){
    <path class="aur" d="M-120 -46C-60 -96-10 -26 40 -66S110 -96 140 -56L140 -26C100 -66 60 -16 20 -36S-70 -66-120 -16Z" fill="url(#aur${i})" filter="url(#blur6)"/>
    <path class="aur b" d="M-120 -16C-70 -56-20 -6 30 -36S100 -66 140 -26L140 4C90 -36 40 14 0 -6S-80 -26-120 14Z" fill="url(#aur${i})" filter="url(#blur6)" opacity=".6"/>
    <g>${gs(14,.72,1.56,.45)}</g>
-   <g class="fig"><use class="kr" style="display:none" href="#kr" x="-38" y="-68" width="76" height="114"/><g class="ug"><image class="uimg" x="-80" y="-104" width="160" height="164" preserveAspectRatio="xMidYMax meet" href="${DOLL}"/></g></g>
+   <g class="fig"><use class="kr" style="display:none" href="#kr" x="-38" y="-68" width="76" height="114"/><g class="ug"><image class="uimg" x="-80" y="-94" width="160" height="164" preserveAspectRatio="xMidYMax meet" href="${DOLL}"/></g></g>
    <g transform="translate(0 8)"><g class="mound"><path d="M-100 44Q-50 30 0 38Q50 30 100 44V130H-100Z" fill="url(#snow${i})"/>${Array.from({length:10},()=>`<circle class="tw" cx="${f1(-80+rnd()*160)}" cy="${f1(44+rnd()*14)}" r="1.2" fill="#fff" style="animation-delay:${f1(rnd()*2.8)}s"/>`).join('')}</g></g>
    <g>${gs(20,1.2,3.1,.9)}</g>
    <g class="gsb"></g>
@@ -237,6 +237,7 @@ class Eng{constructor(st){this.st=st;this.c=st.querySelector('.fxc');this.x=this
 const MAXP=380;
 
   let ENG = null, stage = null;
+  const FIG_BASE = 70;   // los pies de la figura: el tamaño crece desde ahí
   const OX = +(window.__OX ?? 6), OY = +(window.__OY ?? 6);
   let running = false, lastF = 0, acc = 0;
   const STEP = 1000 / 60;
@@ -462,7 +463,7 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
   }
   function setZoom(z) {
     S.zoom = z;
-    if (stage) stage.querySelectorAll(".ug").forEach((g) => g.setAttribute("transform", `translate(0 60) scale(${z}) translate(0 -60)`));
+    if (stage) stage.querySelectorAll(".ug").forEach((g) => g.setAttribute("transform", `translate(0 ${FIG_BASE}) scale(${z}) translate(0 -${FIG_BASE})`));
   }
   function setOptions(o) {
     if (o.cristal && GLASS[o.cristal] && o.cristal !== S.glass) setGlass(o.cristal);
