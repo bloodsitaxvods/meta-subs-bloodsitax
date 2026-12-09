@@ -184,6 +184,12 @@
     "step": 1,
     "group": "Bola"
   },
+  "skins": {
+    "type": "checkbox",
+    "label": "Cambiar de skin con cada sub",
+    "value": true,
+    "group": "Bola"
+  },
   "reps": {
     "type": "slider",
     "label": "Veces que se repite el efecto en cada sub",

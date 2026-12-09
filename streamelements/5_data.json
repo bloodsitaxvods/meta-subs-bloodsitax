@@ -20,5 +20,6 @@
   "hitos": true,
   "sonido": false,
   "maxAnim": 20,
+  "skins": true,
   "reps": 3
 }

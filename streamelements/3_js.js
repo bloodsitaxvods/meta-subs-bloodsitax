@@ -9,7 +9,7 @@
 ================================================================ */
 const GLOBE = (function () {
   const q = new URLSearchParams("");
-  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20, reps: 3 };
+  const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20, reps: 3, skins: true };
   const $ = (id) => document.getElementById(id);
   const R = document.documentElement;
   const escG = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -185,7 +185,7 @@ function globeSVG(v,i){
    <path class="aur" d="M-120 -46C-60 -96-10 -26 40 -66S110 -96 140 -56L140 -26C100 -66 60 -16 20 -36S-70 -66-120 -16Z" fill="url(#aur${i})" filter="url(#blur6)"/>
    <path class="aur b" d="M-120 -16C-70 -56-20 -6 30 -36S100 -66 140 -26L140 4C90 -36 40 14 0 -6S-80 -26-120 14Z" fill="url(#aur${i})" filter="url(#blur6)" opacity=".6"/>
    <g>${gs(14,.72,1.56,.45)}</g>
-   <g class="fig"><use class="kr" style="display:none" href="#kr" x="-38" y="-68" width="76" height="114"/><g class="ug"><image class="uimg" x="-80" y="-94" width="160" height="164" preserveAspectRatio="xMidYMax meet" href="${DOLL}"/></g></g>
+   <g class="fig"><use class="kr" style="display:none" href="#kr" x="-38" y="-68" width="76" height="114"/><g class="ug"><image class="uimg" x="-93.78" y="-110.7" width="208.96" height="186.27" preserveAspectRatio="xMidYMax meet" href="${DOLL}"/></g></g>
    <g transform="translate(0 8)"><g class="mound"><path d="M-100 44Q-50 30 0 38Q50 30 100 44V240H-100Z" fill="url(#snow${i})"/>${Array.from({length:10},()=>`<circle class="tw" cx="${f1(-80+rnd()*160)}" cy="${f1(44+rnd()*14)}" r="1.2" fill="#fff" style="animation-delay:${f1(rnd()*2.8)}s"/>`).join('')}</g></g>
    <g>${gs(20,1.2,3.1,.9)}</g>
    <g class="gsb"></g>
@@ -237,7 +237,12 @@ class Eng{constructor(st){this.st=st;this.c=st.querySelector('.fxc');this.x=this
 const MAXP=380;
 
   let ENG = null, stage = null;
-  const FIG_BASE = 70;   // los pies de la figura: el tamaño crece desde ahí
+  const FIG_BASE = 70;
+  // Skins: la 0 es la figura incluida (Jeff navideño); el resto se carga del repo
+  const SKIN_FILES = ["01-navideno.webp", "02-devouring-duo.webp", "03-maid-to-chomp.webp", "04-8-bit-bash.webp", "05-powder-pink.webp", "06-sharknos.webp", "07-rosy-ruin.webp", "08-gwenpool.webp", "09-jeff-pool.webp", "10-incognito-dolphin.webp", "11-business-shark.webp", "12-devil-landshark.webp", "13-jeff-olantern.webp", "14-sunshine-land-shark.webp", "15-duck-defender.webp"];
+  const SKIN_BASE = "https://bloodsitaxvods.github.io/meta-subs-bloodsitax/skins/";
+  const skinUrl = (i) => i === 0 ? DOLL : SKIN_BASE + SKIN_FILES[i];
+  let skinIdx = 0, skinSynced = false, skinPre = false;   // los pies de la figura: el tamaño crece desde ahí
   const OX = +(window.__OX ?? 6), OY = +(window.__OY ?? 6);
   let running = false, lastF = 0, acc = 0;
   const STEP = 1000 / 60;
@@ -422,6 +427,7 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     if (fxBusy || !fxQ.length || !stage) return;
     fxBusy = true;
     const it = fxQ.shift();
+    setSkin(it.b != null ? it.b + it.add : skinIdx + 1, true);
     const fi = playOne(it.add, it.who, it.msg);
     let goalNow = false;
     if (it.b != null && it.g > 0) { goalNow = it.b < it.g && it.b + it.add >= it.g; progress(it.b, it.b + it.add, it.g); }
@@ -467,12 +473,31 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
   function setImg(src) {
     imgSrc = src || "";
     const apply = (h) => { if (!stage) return; const im = stage.querySelector(".uimg"); if (im) im.setAttribute("href", h); };
-    if (!imgSrc) { apply(DOLL); return; }
+    if (!imgSrc) { apply(skinUrl(S.skins ? skinIdx : 0)); return; }
     const want = imgSrc, im = new Image();
     im.onload = () => { if (imgSrc === want) apply(want); };
-    im.onerror = () => { if (imgSrc === want) apply(DOLL); };
+    im.onerror = () => { if (imgSrc === want) apply(skinUrl(0)); };
     im.src = want;
   }
+  // Cambia a la skin i (vuelta completa cada SKIN_FILES.length subs), con un pequeño rebote
+  function setSkin(i, pop) {
+    if (!stage) return;
+    i = ((Math.round(i) % SKIN_FILES.length) + SKIN_FILES.length) % SKIN_FILES.length;
+    if (!S.skins) i = 0;
+    if (i === skinIdx && skinSynced) return;
+    skinIdx = i;
+    if (imgSrc) return;                                          // con imagen propia no se cambia
+    const im = stage.querySelector(".uimg"); if (im) im.setAttribute("href", skinUrl(i));
+    const f = stage.querySelector(".fig");
+    if (pop && f) { f.classList.remove("swap"); void f.getBoundingClientRect(); f.classList.add("swap"); }
+  }
+  function preloadSkins() {
+    if (skinPre || !S.skins) return; skinPre = true;
+    SKIN_FILES.forEach((f, i) => { if (i) { const im = new Image(); im.src = SKIN_BASE + f; } });
+  }
+  // La skin que corresponde al conteo (al abrir OBS o el panel)
+  function syncSkin(c) { if (skinSynced) return; setSkin(c, false); skinSynced = true; }
+
   function setZoom(z) {
     S.zoom = z;
     if (stage) stage.querySelectorAll(".ug").forEach((g) => g.setAttribute("transform", `translate(0 ${FIG_BASE}) scale(${z}) translate(0 -${FIG_BASE})`));
@@ -484,13 +509,14 @@ function chime(){if(!S.sound)return;const a=ac();if(!a)return;const t=a.currentT
     S.toast = o.toast !== false;
     S.hitos = o.hitos !== false;
     const ma = Math.round(Number(o.maxAnim)); S.maxAnim = isFinite(ma) && ma >= 1 ? Math.min(100, ma) : 20;
+    const sk = o.skins !== false; if (sk !== S.skins) { S.skins = sk; setSkin(skinIdx, false); } if (S.skins) preloadSkins();
     const rp = Math.round(Number(o.reps)); S.reps = isFinite(rp) && rp >= 1 ? Math.min(4, rp) : 3;
     if (stage) stage.classList.toggle("nosnow", o.nieve === false);
     const z = Number(o.zoom); setZoom(isFinite(z) && z > 0 ? z : 1);
     if ((o.imagen || "") !== imgSrc) setImg(o.imagen || "");
   }
 
-  return { mount, render, hit, progress, testGoal: goalFx, setOptions, FX_NAMES: FXD.map((f) => f.n) };
+  return { mount, render, hit, progress, testGoal: goalFx, setOptions, syncSkin, FX_NAMES: FXD.map((f) => f.n) };
 })();
 
 
@@ -662,6 +688,7 @@ function updateProgress() {
   if (percentage < 0) percentage = 0;
   wasComplete = percentage >= 100;
   GLOBE.render(Math.floor(currentAmount), Math.floor(goalAmount));
+  if (loaded || storeReady) GLOBE.syncSkin(Math.floor(currentAmount));   // la skin que va según el conteo
 }
 
 // Animación de la bola con cada sub (quién y qué hizo, para el aviso con nombre)
@@ -802,7 +829,8 @@ window.addEventListener('onWidgetLoad', function(obj) {
     hitos: settings.hitos !== false,
     sonido: settings.sonido === true,
     maxAnim: Number(settings.maxAnim) || 20,
-    reps: Number(settings.reps) || 3
+    reps: Number(settings.reps) || 3,
+    skins: settings.skins !== false
   });
 
   goalAmount = Number(settings.goal) || 0;
