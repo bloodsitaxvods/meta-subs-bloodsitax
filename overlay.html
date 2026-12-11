@@ -31,6 +31,8 @@
 .spkL{position:absolute;left:0;top:0;width:100%;aspect-ratio:320/330;pointer-events:none;z-index:0}
 .spkH{position:absolute;display:block;opacity:0;animation:spk 2.4s ease-in-out infinite;will-change:transform,opacity}
 .spkH svg{display:block;width:100%;height:100%;overflow:visible}
+.stage .fwc{position:absolute;left:-35%;top:-35%;width:170%;height:170%;z-index:7;pointer-events:none}
+.stage.noheart .hrtG{display:none}
 /* rendimiento: la entrada del letrero era una transición y eso impedía acelerar el salto; misma entrada como animación */
 .w.done .cheer{transition:none;animation:cheerIn .6s var(--ease) both,jump 1.4s ease-in-out .6s infinite}
 @keyframes cheerIn{from{opacity:0;transform:translate(-50%,-14px) scale(.4) rotate(-6deg)}to{opacity:1;transform:translate(-50%,0) scale(1) rotate(-4deg)}}
@@ -255,7 +257,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   /* ================================================================
      CONTENEDOR: bola de nieve con osario nevado
   ================================================================ */
-  const DEFAULT_STYLE = { cristal: "rosa", efecto: "ciclo", zoom: 1, imagen: "", nieve: true, toast: true, hitos: true, sonido: false, posX: 60, posY: 0, escala: 0.6, maxAnim: 20, reps: 3, skins: true };
+  const DEFAULT_STYLE = { cristal: "rosa", efecto: "ciclo", zoom: 1, imagen: "", nieve: true, toast: true, hitos: true, sonido: false, posX: 60, posY: 0, escala: 0.6, maxAnim: 20, reps: 3, skins: true, cadaN: 1, miniMeta: false, corazon: "total" };
   let S = { ...DEFAULT_STYLE };
 
 /* ================================================================
@@ -267,7 +269,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   ================================================================ */
   const GLOBE = (function () {
     const q = new URLSearchParams("");
-    const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20, reps: 3, skins: true };
+    const S = { cur: 0, goal: 50, title: "", sound: false, fx: "ciclo", zoom: 1, subN: 0, glass: "rosa", toast: true, hitos: true, maxAnim: 20, reps: 3, skins: true, every: 1, mini: false, heart: "total", cur: null };
     const $ = (id) => document.getElementById(id);
     const R = document.documentElement;
     const escG = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -372,7 +374,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   const chains=()=>`${swag(-98,84,-20,104,96,128,.74,0)}${swag(98,84,20,104,-96,128,.74,2)}${pin(-98,88)}${pin(98,88)}${pin(-96,132,.85)}${pin(96,132,.85)}`;
   // Nieve pulida: la versión original se sigue calculando (y se descarta) para que todo lo demás
   // salga en la misma posición; esta usa su propio azar fijo.
-  const drift=(y=70)=>{driftOrig(y);
+  const drift=(y=70,withDrips=true)=>{driftOrig(y);
    let sd=91;const r=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646;};
    const cr=(pts)=>{let d=`M${f1(pts[0][0])} ${f1(pts[0][1])}`;for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
     d+=`C${f1(p1[0]+(p2[0]-p0[0])/6)} ${f1(p1[1]+(p2[1]-p0[1])/6)} ${f1(p2[0]-(p3[0]-p1[0])/6)} ${f1(p2[1]-(p3[1]-p1[1])/6)} ${f1(p2[0])} ${f1(p2[1])}`;}return d;};
@@ -389,11 +391,27 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
     +`<linearGradient id="iceDrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8ecff" stop-opacity=".85"/></linearGradient></defs>`
     +`<path d="${under}" fill="none" stroke="#2a0a1c" stroke-width="3" opacity=".22" stroke-linecap="round"/>`
     +`<path d="${shape}" fill="url(#driftG)" stroke="#b9d6f0" stroke-width="1.1" stroke-linejoin="round"/>${lumps}`
-    +`<path d="${hi}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".9" stroke-linecap="round"/>${drips}`
+    +`<path d="${hi}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".9" stroke-linecap="round"/>${withDrips?drips:''}`
     +Array.from({length:9},()=>`<circle class="tw" cx="${f1(-84+r()*168)}" cy="${f1(y-4+r()*7)}" r="1.1" fill="#cfe9ff" style="animation-delay:${f1(r()*2.8)}s"/>`).join('');};
+  // ---- base nueva ----
+  const BASE_UP=26, HEART_Y=92;   // cuánto sube la base al quitar la fila de calaveras; altura del corazón
+  const heartAt=(y)=>`<g transform="translate(0 ${y}) scale(1.14)"><g class="hplq"><path d="${HRT}" fill="url(#pinkG)" stroke="#fff4fa" stroke-width="1.8"/><path d="${HRT}" transform="scale(.82) translate(0 1)" fill="none" stroke="#fff4fa" stroke-width="1" stroke-dasharray="2 2.5" opacity=".7"/><path d="M-20 -18Q-26 -18-28 -10" stroke="#fff" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/></g></g>${num(y+5,24)}`;
+  // Montículo de nieve entre la bola y la placa, con carámbanos que cuelgan sobre la placa
+  const snowBank=(y0,y1)=>{let sd=57;const r=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646;};
+   const W=104,top=[];for(let x=-W+6;x<=W-6;x+=12.5){const c=1-Math.pow(x/W,2);top.push([x,y0+2+(1-c)*16-c*3+r()*3]);}
+   let d=`M${-W} ${y1}`;top.forEach(([x,y],i)=>{if(!i){d+=`L${x} ${f1(y)}`;return;}const [px,py]=top[i-1];d+=`Q${f1(px+6.5)} ${f1(Math.min(py,y)-3-r()*3)} ${x} ${f1(y)}`;});
+   d+=`L${W} ${y1}Q0 ${y1+4} ${-W} ${y1}Z`;
+   let lumps='';for(let i=0;i<9;i++){const x=-88+i*22+(r()-.5)*8,y=y0+10+r()*(y1-y0-18);lumps+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(9+r()*8)}" ry="${f1(4+r()*3)}" fill="#ffffff" opacity="${f1(.35+r()*.3)}"/>`;}
+   let sh='';for(let i=0;i<7;i++){const x=-80+i*27+(r()-.5)*10,y=y0+14+r()*(y1-y0-20);sh+=`<path d="M${f1(x-10)} ${f1(y)}Q${f1(x)} ${f1(y+5)} ${f1(x+10)} ${f1(y)}" stroke="#a9c7e6" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/>`;}
+   let drips='';[-92,-70,-47,-25,-3,20,43,66,90].forEach((x,i)=>{const L=4+r()*(i%2?10:6);drips+=`<path d="M${f1(x-3)} ${y1-1}Q${f1(x-1.2)} ${f1(y1+L)} ${x} ${f1(y1+L+1)}Q${f1(x+1.2)} ${f1(y1+L)} ${f1(x+3)} ${y1-1}Z" fill="url(#iceDrip2)" stroke="#cfe3f7" stroke-width=".5"/>`;});
+   return`<defs><linearGradient id="bankG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef5fd"/><stop offset="1" stop-color="#bcd5ee"/></linearGradient>`
+    +`<linearGradient id="iceDrip2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d8ecff" stop-opacity=".85"/></linearGradient></defs>`
+    +`<ellipse cx="0" cy="${y1+2}" rx="${W+4}" ry="5" fill="#1a0614" opacity=".35"/>`
+    +`<path d="${d}" fill="url(#bankG)" stroke="#a9c7e6" stroke-width="1.2" stroke-linejoin="round"/>${lumps}${sh}${drips}`
+    +Array.from({length:12},()=>`<circle class="tw" cx="${f1(-96+r()*192)}" cy="${f1(y0+6+r()*(y1-y0-10))}" r="1.1" fill="#cfe9ff" style="animation-delay:${f1(r()*2.8)}s"/>`).join('');};
   const curtain=()=>Array.from({length:13},(_,k)=>{const x=-96+k*16,l=k%2?16+((k*7)%5)*3:26+((k*5)%4)*4;return hang(x,146,l,k,.62,k%2?0:.72);}).join('');
   const sideCh=(y0=86,dip=124,inner=32)=>`${swag(-98,y0,-66,dip,-inner,y0+4,.7,0)}${swag(inner,y0+4,66,dip,98,y0,.7,2)}${pin(-98,y0+4)}${pin(-inner,y0+8,.8)}${pin(inner,y0+8,.8)}${pin(98,y0+4)}`;
-  const canes=()=>`<defs><pattern id="caneSt" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="11" height="11" fill="#fff4fa"/><rect width="4.6" height="11" fill="#e6157e"/><rect x="4.6" width="1" height="11" fill="#a50c58" opacity=".5"/><rect x="6.8" width="1.3" height="11" fill="#ff9ccc"/></pattern></defs>${cane(-112,140,92,-14,1,0)}${cane(-128,140,70,8,0,-.7)}${cane(112,140,92,14,0,-.3)}${cane(128,140,70,-8,1,-1)}${bowAt(-118,82,.8)}${bowAt(118,82,.8)}`;
+  const canes=()=>`<g transform="translate(0 -29)"><defs><pattern id="caneSt" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="11" height="11" fill="#fff4fa"/><rect width="4.6" height="11" fill="#e6157e"/><rect x="4.6" width="1" height="11" fill="#a50c58" opacity=".5"/><rect x="6.8" width="1.3" height="11" fill="#ff9ccc"/></pattern></defs>${cane(-112,140,92,-14,1,0)}${cane(-128,140,70,8,0,-.7)}${cane(112,140,92,14,0,-.3)}${cane(128,140,70,-8,1,-1)}${bowAt(-118,82,.8)}${bowAt(118,82,.8)}</g>`;
   const plinth=(top='url(#lacqG)')=>`<path d="M-108 130H108Q114 130 114 136V142Q114 148 108 148H-108Q-114 148-114 142V136Q-114 130-108 130Z" fill="${top}" stroke="url(#pinkG)" stroke-width="2"/><path d="M-110 137H110" stroke="#ff5fb0" stroke-width="1.2" stroke-dasharray="3 3" opacity=".6"/>`;
   const eyes=(x,y,s=1,d=0)=>`<g class="eyesH" style="animation-delay:${d}s"><ellipse cx="${x-5*s}" cy="${y}" rx="${2.6*s}" ry="${1.6*s}" fill="#ff2a6a" transform="rotate(12 ${x-5*s} ${y})"/><ellipse cx="${x+5*s}" cy="${y}" rx="${2.6*s}" ry="${1.6*s}" fill="#ff2a6a" transform="rotate(-12 ${x+5*s} ${y})"/></g>`;
   const fangs=(x0,x1,y,n,h,dir=1)=>{const w=(x1-x0)/n;let d='';for(let k=0;k<n;k++){const a=x0+k*w,hh=h*(k%2?.7:1);d+=`M${f1(a)} ${y}L${f1(a+w/2)} ${f1(y+hh*dir)}L${f1(a+w)} ${y}Z`;}return`<path d="${d}" fill="#fff8f0" stroke="#3a2a2a" stroke-width=".7"/>`;};
@@ -413,8 +431,9 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
    {name:'Casa de jengibre embrujada',desc:'La planta baja de una casita de jengibre encantada: glaseado chorreando, ventanas torcidas con sombras, una puerta con colmillos y botones de caramelo. El contador va sobre la puerta.',
     base:()=>`${curtain()}${plinth()}<path d="M-96 74H96V132H-96Z" fill="url(#gingG)" stroke="#3a1d0c" stroke-width="2.5"/>${Array.from({length:22},()=>`<circle cx="${f1(-90+rnd()*180)}" cy="${f1(80+rnd()*48)}" r=".9" fill="#3a1d0c" opacity=".5"/>`).join('')}${[-66,66].map((x,i)=>`<g transform="rotate(${i?6:-5} ${x} 100)"><rect x="${x-14}" y="88" width="28" height="24" fill="#ff5fb0" class="win" style="animation-delay:${-i*.8}s"/><path d="M${x} 88V112M${x-14} 100H${x+14}" stroke="#fff4fa" stroke-width="3"/><rect x="${x-14}" y="88" width="28" height="24" fill="none" stroke="#fff4fa" stroke-width="3"/><path d="M${x-6} 112v-8a5 5 0 0 1 10 0v8" fill="#1a0a10" opacity=".8"/>${eyes(x-1,103,.6,i)}</g>`).join('')}<path d="M-20 132V104A20 20 0 0 1 20 104V132Z" fill="#1a0a10" stroke="#fff4fa" stroke-width="3"/>${fangs(-16,16,90,6,6)}${eyes(0,110,1,0)}<path d="M-96 74H96V80${Array.from({length:12},(_,k)=>`Q${f1(96-k*16-8)} ${f1(80+(4+(k*5)%7))} ${f1(96-(k+1)*16)} 80`).join('')}Z" fill="#fff4fa" stroke="#e8b4cf" stroke-width=".8"/>${[-84,-42,42,84].map((x,i)=>`<circle cx="${x}" cy="124" r="4" fill="${i%2?'#e6157e':'#ff8ac6'}" stroke="#fff" stroke-width="1.2"/>`).join('')}${drift(68)}${chains()}<rect x="-28" y="88" width="56" height="0"/><g><rect x="-24" y="80" width="48" height="0"/></g>${numW(102,18,'#fff','#ffd6ec')}`},
    {name:'Osario nevado',desc:'Una montaña de calaveras de hueso con nieve encima. Sus ojos rosas se encienden uno a uno, y con cada sub parpadean todas juntas. El contador va en un corazón con huesos cruzados.',
-    base:()=>{let sk='';[[126,9,22,1.15],[100,8,24,1.25]].forEach(([y,n,dx,s],r)=>{for(let k=0;k<n;k++){const x=-(n-1)*dx/2+k*dx+(rnd()-.5)*3;sk+=boneSkull(x,y-10,s,f1(-(r*7+k)*.37));}});
-     return`${curtain()}${plinth()}${sk}${drift(70)}${sideCh(84,122,34)}${bones(0,104,30)}${bones(0,104,-30)}${heart()}`;}},
+    base:()=>{for(let k=0;k<17;k++)rnd();   // el azar que usaban las calaveras, para que lo demás no cambie de lugar
+     const D=BASE_UP;
+     return`<g transform="translate(0 ${-D})">${curtain()}${plinth()}</g>${snowBank(68,130-D)}${drift(70,false)}${sideCh(84,122-D,34)}<g class="hrtG">${bones(0,HEART_Y,30)}${bones(0,HEART_Y,-30)}${heartAt(HEART_Y)}</g>`;}},
   ];
   V.splice(0,5);
   
@@ -605,25 +624,47 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
   
     /* ---------- números y nieve que sube ---------- */
     const shown = new Map();
-    function roll(el, to) {
-      const from = shown.has(el) ? shown.get(el) : to;
-      shown.set(el, to);
-      if (from === to) { el.textContent = to; return; }
+    function roll(el, to, suf = "") {
+      const key = to + suf, prev = shown.get(el);
+      const from = prev && prev.suf === suf ? prev.to : to;
+      shown.set(el, { to, suf, key });
+      if (from === to) { el.textContent = to + suf; return; }
       const t0 = performance.now(), d = 800;
-      const f = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - (1 - k) ** 3; el.textContent = Math.round(from + (to - from) * e); if (k < 1 && shown.get(el) === to) requestAnimationFrame(f); };
+      const f = (t) => { const k = Math.min(1, (t - t0) / d), e = 1 - (1 - k) ** 3; el.textContent = Math.round(from + (to - from) * e) + suf; const cur = shown.get(el); if (k < 1 && cur && cur.key === key) requestAnimationFrame(f); };
       requestAnimationFrame(f);
+    }
+    // Nieve que llena la bola de abajo hacia arriba: en 0 es el suelo; en 1 llega al 60 % de la
+    // altura de la bola (fondo y=78, alto 184 → tope en y=-32.4; la cima del montón está en y=38)
+    function setFill(p) {
+      const m = stage && stage.querySelector(".mound");
+      if (m) m.style.transform = `translateY(${f1(22 - Math.max(0, Math.min(1, p)) * 92.4)}px)`;
+    }
+    // Skin y nieve según el conteo: skin = cada S.every subs; en mini meta la nieve se llena por bloque
+    const skinFor = (c) => Math.floor(c / S.every);
+    const miniP = (c) => S.every <= 1 ? 0 : (c % S.every) / (S.every - 1);
+    let dispCount = 0, idleT = null, lastHitAt = 0, subEl = null;
+    function applyCount(c, pop) { dispCount = c; setSkin(skinFor(c), pop); if (S.mini) setFill(miniP(c)); }
+    // Si el conteo cambió sin animación (número fijo, reinicio), se acomoda cuando no hay animaciones
+    function scheduleIdle() {
+      clearTimeout(idleT);
+      idleT = setTimeout(() => {
+        if (!skinSynced || fxBusy || fxQ.length || performance.now() - lastHitAt < 900) return;
+        applyCount(S.cur, false);
+      }, 900);
     }
     function render(c, g) {
       if (!stage) return;
       S.cur = c; S.goal = g;
-      const p = g > 0 ? Math.max(0, Math.min(1, c / g)) : 0;
-      stage.querySelectorAll(".n").forEach((e) => roll(e, c));
-      stage.querySelectorAll(".g").forEach((e) => { e.textContent = g; });
-      const m = stage.querySelector(".mound");
-      // Nieve que llena la bola de abajo hacia arriba: en 0 % es el suelo; en 100 % llega al 60 % de la
-      // altura de la bola (fondo y=78, alto 184 → tope en y=-32.4; la cima del montón está en y=38)
-      if (m) m.style.transform = `translateY(${f1(22 - p * 92.4)}px)`;
+      const pct = g > 0 ? Math.round(c / g * 100) : 0;
+      stage.querySelectorAll(".n").forEach((e) => S.heart === "pct" ? roll(e, pct, "%") : roll(e, c));
+      if (!subEl) { const ge = stage.querySelector(".g"); subEl = ge && ge.parentNode; }
+      if (subEl) {
+        if (S.heart === "pct") subEl.textContent = "de la meta";
+        else subEl.innerHTML = `de <tspan class="g">${g}</tspan> subs`;
+      }
+      if (!S.mini) setFill(g > 0 ? c / g : 0);
       stage.querySelector(".w").classList.toggle("done", g > 0 && c >= g);
+      scheduleIdle();
     }
   
     /* ---------- efectos ---------- */
@@ -685,7 +726,15 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       if (fxBusy || !fxQ.length || !stage) return;
       fxBusy = true;
       const it = fxQ.shift();
-      setSkin(it.b != null ? it.b + it.add : skinIdx + 1, true);
+      lastHitAt = performance.now();
+      let crossed = false, after = null;
+      if (it.b != null) {
+        after = it.b + it.add;
+        crossed = Math.floor(after / S.every) > Math.floor(it.b / S.every);   // se completó un bloque de N subs
+        dispCount = after;
+        if (S.mini) setFill(crossed ? 1 : miniP(after));                       // mini meta: la nieve sube por bloque
+        else if (crossed) setSkin(skinFor(after), true);                        // normal: cambia al empezar
+      } else if (!S.mini) setSkin(skinIdx + 1, true);                           // prueba desde el panel
       const fi = playOne(it.add, it.who, it.msg);
       let goalNow = false;
       if (it.b != null && it.g > 0) { goalNow = it.b < it.g && it.b + it.add >= it.g; progress(it.b, it.b + it.add, it.g); }
@@ -704,11 +753,62 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
           left--;
           ENG.size(); FXD[fi].run(ENG);                            // el mismo efecto, otra vez
           waitIdle(fast() ? 400 : 700, fast() ? 1500 : 3000, step);
+        } else if (S.mini && crossed && stage) {
+          // mini meta completa: efecto premium (fuegos artificiales y nieve), luego cambia la skin y la nieve vuelve a 0
+          premium(() => { setSkin(skinFor(after), true); setFill(miniP(after)); lastHitAt = performance.now(); fxBusy = false; pump(); });
         } else { fxBusy = false; pump(); }
       };
       waitIdle(fast() ? 600 : 1100, goalNow ? 4500 : (fast() ? 1500 : 3000), step);
     }
   
+    // Fuegos artificiales de colores (lienzo propio, solo mientras duran)
+    let fwc = null;
+    function fireworks(ms, done) {
+      if (!fwc) { fwc = document.createElement("canvas"); fwc.className = "fwc"; stage.appendChild(fwc); }
+      const W = fwc.offsetWidth || 1, H = fwc.offsetHeight || 1;
+      fwc.width = W; fwc.height = H;
+      const x = fwc.getContext("2d");
+      ENG.size();
+      const cx = ENG.cx + ENG.ox, cy = ENG.cy + ENG.oy, R = ENG.r;
+      const COLS = ["#ff5fb0", "#ffd23f", "#7ee8ff", "#2fd38a", "#ff6070", "#ffffff", "#ff9ccf", "#ffb347"];
+      const P = [], rockets = [];
+      for (let i = 0; i < 8; i++) rockets.push({ t: i * 150 + rnd() * 90, x: cx + (rnd() - .5) * R * 2.8, y0: cy + R * 1.15,
+        y1: cy - R * (.35 + rnd() * .95), col: COLS[i % COLS.length], fired: false });
+      const t0 = performance.now(); let last = t0;
+      const frame = (t) => {
+        const dt = Math.min(40, t - last) / 16.67, el = t - t0; last = t;
+        x.globalCompositeOperation = "destination-out"; x.fillStyle = "rgba(0,0,0,.3)"; x.fillRect(0, 0, W, H);   // estela
+        x.globalCompositeOperation = "lighter";
+        for (const r of rockets) {
+          if (r.fired || el < r.t) continue;
+          const k = Math.min(1, (el - r.t) / 320), y = r.y0 + (r.y1 - r.y0) * (1 - (1 - k) * (1 - k));
+          x.globalAlpha = 1; x.fillStyle = r.col; x.beginPath(); x.arc(r.x, y, 2.4, 0, TAU); x.fill();
+          if (k >= 1) { r.fired = true; for (let j = 0; j < 42; j++) { const a = j / 42 * TAU + rnd() * .2, sp = 2 + rnd() * 2.8;
+            P.push({ x: r.x, y: r.y1, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col: rnd() < .22 ? "#ffffff" : r.col }); } }
+        }
+        for (let i = P.length - 1; i >= 0; i--) {
+          const p = P[i]; p.vx *= .955; p.vy = p.vy * .955 + .055 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= .019 * dt;
+          if (p.life <= 0) { P.splice(i, 1); continue; }
+          x.globalAlpha = p.life; x.fillStyle = p.col; x.beginPath(); x.arc(p.x, p.y, 1.9, 0, TAU); x.fill();
+        }
+        x.globalAlpha = 1;
+        if (el < ms + 900 && (el < ms || P.length)) requestAnimationFrame(frame); else x.clearRect(0, 0, W, H);
+      };
+      requestAnimationFrame(frame);
+      setTimeout(done, ms + 200);
+    }
+    function premium(done) {
+      const w = stage.querySelector(".w");
+      w.classList.add("super"); setTimeout(() => w.classList.remove("super"), 2200);
+      kill(addEl(`<span class="aflash"></span>`), 4600);
+      const gb = stage.querySelector(".gsb");
+      if (gb) {
+        for (let k = 0; k < 34; k++) { const a = rnd() * TAU, r = 40 + rnd() * 90; gb.insertAdjacentHTML("beforeend", `<circle class="gsx" cx="0" cy="40" r="${f1((1.2 + rnd() * 2.4) * 1.2)}" fill="#fff" style="--x:${f1(Math.cos(a) * r)}px;--y:${f1(Math.sin(a) * r - 60)}px"/>`); }
+        clearTimeout(gb._t); gb._t = setTimeout(() => { gb.innerHTML = ""; }, 1700);
+      }
+      jingle(8); chime();
+      fireworks(2000, done);
+    }
     function milestone(m) { if (stage) kill(addEl(`<span class="ms">¡${m}%!</span>`), 1800); }
     function goalFx() {
       if (!stage) return;
@@ -742,7 +842,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       if (!stage) return;
       i = ((Math.round(i) % SKIN_FILES.length) + SKIN_FILES.length) % SKIN_FILES.length;
       if (!S.skins) i = 0;
-      if (i === skinIdx && skinSynced) return;
+      if (i === skinIdx) return;
       skinIdx = i;
       if (imgSrc) return;                                          // con imagen propia no se cambia
       const im = stage.querySelector(".uimg"); if (im) im.setAttribute("href", skinUrl(i));
@@ -754,7 +854,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       SKIN_FILES.forEach((f, i) => { if (i) { const im = new Image(); im.src = SKIN_BASE + f; } });
     }
     // La skin que corresponde al conteo (al abrir OBS o el panel)
-    function syncSkin(c) { if (skinSynced) return; setSkin(c, false); skinSynced = true; }
+    function syncSkin(c) { if (skinSynced) return; skinSynced = true; skinIdx = -1; applyCount(c, false); }
   
     function setZoom(z) {
       S.zoom = z;
@@ -768,6 +868,12 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       S.hitos = o.hitos !== false;
       const ma = Math.round(Number(o.maxAnim)); S.maxAnim = isFinite(ma) && ma >= 1 ? Math.min(100, ma) : 20;
       const sk = o.skins !== false; if (sk !== S.skins) { S.skins = sk; setSkin(skinIdx, false); } if (S.skins) preloadSkins();
+      const ev = Math.round(Number(o.cadaN)), every = isFinite(ev) && ev >= 1 ? Math.min(100, ev) : 1;
+      const mini = !!o.miniMeta, heart = ["total", "pct", "off"].includes(o.corazon) ? o.corazon : "total";
+      const changed = every !== S.every || mini !== S.mini || heart !== S.heart;
+      S.every = every; S.mini = mini; S.heart = heart;
+      if (stage) stage.classList.toggle("noheart", heart === "off");
+      if (changed && stage && S.cur != null) { render(S.cur, S.goal); if (skinSynced && !fxBusy && !fxQ.length) applyCount(S.cur, false); }
       const rp = Math.round(Number(o.reps)); S.reps = isFinite(rp) && rp >= 1 ? Math.min(4, rp) : 3;
       if (stage) stage.classList.toggle("nosnow", o.nieve === false);
       const z = Number(o.zoom); setZoom(isFinite(z) && z > 0 ? z : 1);
@@ -794,6 +900,8 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
     v.zoom = Math.max(0.4, Math.min(2, v.zoom));
     v.maxAnim = Math.max(1, Math.min(100, Math.round(v.maxAnim)));
     v.reps = Math.max(1, Math.min(4, Math.round(v.reps)));
+    v.cadaN = Math.max(1, Math.min(100, Math.round(v.cadaN)));
+    v.corazon = ["total", "pct", "off"].includes(v.corazon) ? v.corazon : "total";
     v.escala = Math.max(0.2, Math.min(3, v.escala));
     v.posX = Math.max(-1000, Math.min(3000, v.posX));
     v.posY = Math.max(-1000, Math.min(3000, v.posY));
