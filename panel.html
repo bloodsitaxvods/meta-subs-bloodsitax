@@ -388,6 +388,13 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
           <input type="number" class="nospin" id="opGoal" min="1" step="1" placeholder="100">
           <div class="row"><button class="primary" id="btnGoal">CAMBIAR META</button></div>
         </div>
+        <div class="op">
+          <div class="ol">Mini meta<small>cada cuántas subs cambia la imagen</small></div>
+          <input type="number" class="nospin" id="opEvery" min="1" step="1" value="1">
+          <label class="check" style="padding:2px 0;"><input type="checkbox" id="opMini"> Llenar la bola por mini meta (fuegos al completarla)</label>
+          <div class="row"><button class="primary" id="btnEvery">GUARDAR MINI META</button></div>
+          <div class="hint" id="miniInfo" style="margin:0;"></div>
+        </div>
         <div class="op reset">
           <div class="ol">Reiniciar<small>deja el conteo en 0; la meta no cambia</small></div>
           <div class="row" style="flex:1; align-items:flex-end;"><button class="danger" id="btnReset">REINICIAR A 0</button></div>
@@ -398,7 +405,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
 
     <div class="block">
       <div class="title">Probar en OBS <small>solo animación, no cambia el conteo</small></div>
-      <div class="row"><button id="btnTestBounce">PROBAR SUB</button><button id="btnTest5">PROBAR REGALO DE 5</button><button id="btnTestComplete">PROBAR META COMPLETA</button></div>
+      <div class="row"><button id="btnTestBounce">PROBAR SUB</button><button id="btnTest5">PROBAR REGALO DE 5</button><button id="btnTestPremium">PROBAR PREMIUM (MINI META)</button><button id="btnTestHito">PROBAR AVISO 25 %</button><button id="btnTestComplete">PROBAR META COMPLETA</button></div>
     </div>
 
     <details class="block" id="connBlock">
@@ -913,7 +920,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
     }
     // Skin y nieve según el conteo: skin = cada S.every subs; en mini meta la nieve se llena por bloque
     const skinFor = (c) => Math.floor(c / S.every);
-    const miniP = (c) => S.every <= 1 ? 0 : (c % S.every) / (S.every - 1);
+    const miniP = (c) => S.every <= 1 ? 0 : (c % S.every) / S.every;   // 5 subs → 20, 40, 60, 80, 100 %
     let dispCount = 0, idleT = null, lastHitAt = 0, subEl = null;
     function applyCount(c, pop) { dispCount = c; setSkin(skinFor(c), pop); if (S.mini) setFill(miniP(c)); }
     // Si el conteo cambió sin animación (número fijo, reinicio), se acomoda cuando no hay animaciones
@@ -1004,12 +1011,16 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
         after = it.b + it.add;
         crossed = Math.floor(after / S.every) > Math.floor(it.b / S.every);   // se completó un bloque de N subs
         dispCount = after;
-        if (S.mini) setFill(crossed ? 1 : miniP(after));                       // mini meta: la nieve sube por bloque
-        else if (crossed) setSkin(skinFor(after), true);                        // normal: cambia al empezar
-      } else if (!S.mini) setSkin(skinIdx + 1, true);                           // prueba desde el panel
+        if (S.mini) {
+          setFill(crossed ? 1 : miniP(after));                                  // mini meta: la nieve sube por bloque
+          const pb = (it.b % S.every) / S.every * 100, pa = crossed ? 100 : (after % S.every) / S.every * 100;
+          const hito = [100, 75, 50, 25].find((t) => pb < t && pa >= t);       // el aviso que alcanza esta sub
+          if (hito && S.hitos) setTimeout(() => milestone(hito), 350);
+        } else if (crossed) setSkin(skinFor(after), true);                      // normal: cambia al empezar
+      }
       const fi = playOne(it.add, it.who, it.msg);
       let goalNow = false;
-      if (it.b != null && it.g > 0) { goalNow = it.b < it.g && it.b + it.add >= it.g; progress(it.b, it.b + it.add, it.g); }
+      if (it.b != null && it.g > 0) { goalNow = it.b < it.g && it.b + it.add >= it.g; progress(it.b, it.b + it.add, it.g, S.mini); }
       let left = S.reps - 1;                                       // veces que el mismo efecto se repite
       const fast = () => fxQ.length > 15;                          // con mucha fila se acelera un poco
       const waitIdle = (minMs, maxMs, then) => {
@@ -1027,7 +1038,9 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
           waitIdle(fast() ? 400 : 700, fast() ? 1500 : 3000, step);
         } else if (S.mini && crossed && stage) {
           // mini meta completa: efecto premium (fuegos artificiales y nieve), luego cambia la skin y la nieve vuelve a 0
-          premium(() => { setSkin(skinFor(after), true); setFill(miniP(after)); lastHitAt = performance.now(); fxBusy = false; pump(); });
+          // la nieve se vacía (se ve que empieza otra mini meta) y luego sigue la siguiente sub
+          premium(() => { setSkin(skinFor(after), true); setFill(miniP(after)); lastHitAt = performance.now();
+            setTimeout(() => { fxBusy = false; pump(); }, 1100); });
         } else { fxBusy = false; pump(); }
       };
       waitIdle(fast() ? 600 : 1100, goalNow ? 4500 : (fast() ? 1500 : 3000), step);
@@ -1091,10 +1104,10 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       jingle(8); chime();
     }
     // Hitos de 25/50/75 % y meta completa, según lo que subió el conteo
-    function progress(before, after, g) {
+    function progress(before, after, g, noHitos) {
       if (!(g > 0) || after <= before) return;
       const m = [25, 50, 75].find((m) => before / g * 100 < m && after / g * 100 >= m && after < g);
-      if (m && S.hitos) setTimeout(() => milestone(m), 350);
+      if (m && S.hitos && !noHitos) setTimeout(() => milestone(m), 350);
       if (before < g && after >= g) setTimeout(goalFx, 650);
     }
   
@@ -1152,7 +1165,9 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       if ((o.imagen || "") !== imgSrc) setImg(o.imagen || "");
     }
   
-    return { mount, render, hit, progress, testGoal: goalFx, setOptions, syncSkin, FX_NAMES: FXD.map((f) => f.n) };
+    function testPremium() { if (stage && !fxBusy) { fxBusy = true; premium(() => { fxBusy = false; pump(); }); } }
+    function testHito(m) { if (stage) milestone(m || 25); }
+    return { mount, render, hit, progress, testGoal: goalFx, testPremium, testHito, setOptions, syncSkin, FX_NAMES: FXD.map((f) => f.n) };
   })();
   
 
@@ -1257,6 +1272,8 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
       if (!v || !v.id || v.id === fxSeen) return;
       fxSeen = v.id;
       if (v.type === "bounce") GLOBE.hit(1, "Prueba", "probó el efecto");
+      else if (v.type === "premium") GLOBE.testPremium();
+      else if (v.type === "hito") GLOBE.testHito(25);
       else if (v.type === "gift5") GLOBE.hit(5, "Prueba", "regaló 5 subs");
       else if (v.type === "complete") GLOBE.testGoal();
     });
@@ -1723,6 +1740,26 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
     const fxTest = (type) => { if (!needDb()) return; set(rf("fx"), { type, id: randId(8), ts: now() }); };
     $("btnTestBounce").addEventListener("click", () => { GLOBE.hit(1, "Prueba", "probó el efecto"); fxTest("bounce"); });
     $("btnTest5").addEventListener("click", () => { GLOBE.hit(5, "Prueba", "regaló 5 subs"); fxTest("gift5"); });
+    $("btnTestPremium").addEventListener("click", () => { GLOBE.testPremium(); fxTest("premium"); });
+    $("btnTestHito").addEventListener("click", () => { GLOBE.testHito(25); fxTest("hito"); });
+
+    /* ---------------- mini meta ---------------- */
+    const syncMini = () => {
+      if (document.activeElement !== $("opEvery")) $("opEvery").value = Math.max(1, Math.round(num(S.cadaN, 1)));
+      $("opMini").checked = !!S.miniMeta;
+      const n = Math.max(1, Math.round(num(S.cadaN, 1)));
+      $("miniInfo").textContent = S.miniMeta
+        ? `Cada ${n} ${n === 1 ? "sub" : "subs"} se completa una mini meta: fuegos artificiales y cambia la imagen. Va ${count % n} de ${n}.`
+        : `La imagen cambia cada ${n} ${n === 1 ? "sub" : "subs"}. La nieve se llena según la meta total.`;
+    };
+    $("btnEvery").addEventListener("click", () => {
+      const n = Math.max(1, Math.min(100, Math.round(num($("opEvery").value, 1))));
+      S = { ...S, cadaN: n, miniMeta: $("opMini").checked };
+      renderWidget(); hooks.style();
+      if (db) { set(rf("style"), S); addHistory("info", S.miniMeta ? `Mini meta: cada ${n} subs` : `Cambio de imagen cada ${n} subs (sin mini meta)`, null); }
+      flash("opFlash", "Mini meta guardada.");
+    });
+    const _hc = hooks.count; hooks.count = () => { _hc(); syncMini(); };
     $("btnTestComplete").addEventListener("click", () => { GLOBE.testGoal(); fxTest("complete"); });
 
     /* ---------------- historial ---------------- */
@@ -1774,10 +1811,8 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
         ["zoom", "Tamaño de la figura", "range", { min: 0.6, max: 1.6, step: 0.05 }],
         ["imagen", "Figura: link de tu PNG sin fondo (vacío = la muñeca)", "text", { wide: true }]
       ]],
-      ["Skins y mini metas", [
-        ["cadaN", "Cambiar de skin cada (subs)", "range", { min: 1, max: 20, step: 1 }],
-        ["corazon", "Corazón del contador", "select", { opts: { total: "Total (37 de 50 subs)", pct: "Porcentaje (74%)", off: "Ocultar el corazón" } }],
-        ["miniMeta", "Cada skin es una mini meta: la nieve se llena por bloque y al completarlo salen fuegos artificiales", "check", { wide: true }]
+      ["Skins y corazón", [
+        ["corazon", "Corazón del contador", "select", { opts: { total: "Total (37 de 50 subs)", pct: "Porcentaje (74%)", off: "Ocultar el corazón" } }]
       ]],
       ["Posición en OBS (fuente de 1920×1080)", [
         ["escala", "Tamaño", "range", { min: 0.2, max: 2, step: 0.05 }],
@@ -1817,6 +1852,7 @@ html.display #widget{left:var(--px,0px);top:var(--py,0px);width:600px;height:640
         const lab = $("v_" + k); if (lab) lab.textContent = v;
       }
     };
+    const _hs = hooks.style; hooks.style = () => { _hs(); syncMini(); };
     hooks.style();
     let styleTimer = null;
     for (const el of fieldEls) {
